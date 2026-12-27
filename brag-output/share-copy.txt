@@ -1,0 +1,5 @@
+Your playlist is just a link. SoundScraper turns it into mp3s: paste a Spotify or YouTube Music playlist, click a track, find it in your Downloads folder.
+
+Built for educational purposes only, obviously.
+
+github.com/IORD1/soundscraper
