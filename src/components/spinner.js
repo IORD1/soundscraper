@@ -1,12 +1,12 @@
 import React from "react";
+import { Spinner as AstryxSpinner } from '@astryxdesign/core/Spinner';
 import "./spinner.css";
 
+// The frosted box over the card while a playlist is being fetched.
 export default function Spinner() {
   return (
     <div className="spinner-container">
-      <div className="loading-spinner">
-      </div>
-      <p id="spinnertext">Fetching token and playlist</p>
+      <AstryxSpinner size="xl" shade="onMedia" label="Fetching playlist" />
     </div>
   );
 }

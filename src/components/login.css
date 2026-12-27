@@ -1,0 +1,94 @@
+/*
+ * The /login page is not an Astryx page. These are the plain form styles it has
+ * always used. They used to apply to every input and button in the app; now
+ * that the home page's controls are Astryx components, they are limited to
+ * this page so the two do not fight.
+ */
+
+.LoginHome {
+	line-height: normal;
+}
+
+.LoginHome h1 {
+	font-size: 2em;
+	font-weight: bold;
+}
+
+.LoginHome form {
+	padding-inline: 60px;
+	display: none;
+	flex-direction: column;
+	transition: all 200ms ease-in;
+
+}
+
+.LoginHome #SignInFormData {
+	display: flex;
+}
+
+.LoginHome input,
+.LoginHome button {
+	border-radius: 50px;
+	padding: 15px 20px;
+	margin-bottom: 15px;
+	border: none;
+	outline: none;
+	font-size: 16px;
+	box-shadow: rgba(0, 0, 0, 0.35) 0px 5px 15px;
+}
+
+.LoginHome input {
+	background: #fff;
+	color: #000;
+}
+
+.LoginHome input::placeholder {
+	color: #757575;
+}
+
+.LoginHome input:focus-visible {
+	box-shadow: 0 0 0 3px #1ed760, rgba(0, 0, 0, 0.35) 0px 5px 15px;
+}
+
+.LoginHome button {
+	background: #1ed760;
+	text-transform: uppercase;
+	font-weight: bold;
+	color: #fff;
+	cursor: pointer;
+	margin-top: 5px;
+	transition: filter 150ms ease, transform 100ms ease;
+}
+
+.LoginHome button:hover:not(:disabled),
+.LoginHome button:focus-visible {
+	filter: brightness(1.1);
+}
+
+.LoginHome button:active:not(:disabled) {
+	transform: scale(0.98);
+}
+
+.LoginHome button:disabled{
+	background-color: #1ed75f7c;
+	cursor:progress;
+}
+
+.LoginHome form span {
+	margin-left: 20px;
+}
+
+.LoginHome form span label {
+	font-size: 14px;
+	text-transform: lowercase;
+}
+
+.LoginHome a {
+	color: #797a7e;
+	font-weight: bold;
+	text-decoration: none;
+	margin-top: 30px;
+	display: flex;
+	justify-content: center;
+	cursor: pointer;
+}

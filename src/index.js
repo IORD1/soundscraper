@@ -1,5 +1,8 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
+// Astryx's own styles come first. They sit in CSS layers, so the app's styles always win over them.
+import '@astryxdesign/core/reset.css';
+import '@astryxdesign/core/astryx.css';
 import './index.css';
 import App from './App';
 import reportWebVitals from './reportWebVitals';

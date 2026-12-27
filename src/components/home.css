@@ -1,27 +1,45 @@
-@import url('https://fonts.googleapis.com/css?family=Manrope&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
+
+/*
+ * The buttons, text box, list rows, spinner and tooltips are Astryx components.
+ * Their colours, shapes and font come from src/theme.js. This file holds the
+ * page layout and the pieces that are the app's own: the card, the playlist
+ * pill and the look of one track row.
+ */
+
 html {
 	color: #eee;
+	min-height: 100%;
+	/* Big screens: the card sits on a gradient that runs from the top left corner of the
+	   window to the bottom right one. "fixed" keeps it corner to corner when the page scrolls. */
+	background: linear-gradient(to bottom right, #48E0E8, #D65E5B) fixed;
+}
+
+/* Astryx follows the system's light or dark setting unless told otherwise. A page with no theme (the login page) keeps light form controls. */
+html:not([data-theme]) {
+	color-scheme: light;
 }
 
 * {
 	font-family: 'Manrope', sans-serif;
-	padding: 0;
-	margin: 0;
 	box-sizing: border-box;
 }
 
 body {
 	width: 100%;
-	min-height: 560px;
-	height: 100vh;
+	/* min-height, not height: a window shorter than the card scrolls instead of cutting its top off */
+	min-height: 100vh;
+	padding: 20px 0;
 	display: grid;
 	place-content: center;
-	background: #eee;
+	/* see-through, so the page's backdrop (set on html) shows around the card */
+	background: transparent;
 	font-family: 'Manrope', sans-serif;
 }
 
 section {
 	width: 450px;
+	max-width: 100vw;
 	min-height: 520px;
 	padding:15px;
 	padding-bottom: 1px;
@@ -34,7 +52,7 @@ section {
 	justify-content: center;
 	display: flex;
 	align-items: center;
-	margin: 30px;
+	margin: 30px 25px;
     gap : 15px
 }
 
@@ -50,80 +68,57 @@ nav label {
 	/* text-transform: uppercase; */
 	cursor: pointer;
     width: 100%;
+	/* when it needs two lines (phones), split them evenly instead of leaving one word alone */
+	text-wrap: balance;
 }
 
-
-
-form {
+#linkform {
 	padding-inline: 60px;
-	display: none;
+	display: flex;
 	flex-direction: column;
-	transition: all 200ms ease-in;
-
-}
-
-#SignInFormData {
-	display: flex;
-}
-
-
-
-
-
-
-input,
-button,
-#playbox {
-	border-radius: 50px;
-	padding: 15px 20px;
+	gap: 20px;
 	margin-bottom: 15px;
-	border: none;
-	outline: none;
-	font-size: 16px;
-	box-shadow: rgba(0, 0, 0, 0.35) 0px 5px 15px;
-	-ms-overflow-style: none;  /* IE and Edge */
-	scrollbar-width: none;  /* Firefox */
+	transition: all 200ms ease-in;
 }
 
-
-#playbox::-webkit-scrollbar {
-	display: none;
-  }
-  
-
-button {
-	background: #1ed760;
-	text-transform: uppercase;
-	font-weight: bold;
-	color: #fff;
-	cursor: pointer;
-	margin-top: 5px;
+/* The link box keeps its soft shadow and gains a green ring while it is being typed in.
+   (Astryx marks a focused field with its border, and this box has none.) */
+#linkform .astryx-text-input:focus-within {
+	box-shadow: 0 0 0 3px var(--color-accent), rgba(0, 0, 0, 0.35) 0px 5px 15px;
 }
 
-button:disabled{
-	background-color: #1ed75f7c;
-	cursor:progress;
+/* the round, dark buttons: the one beside the title and the one on each track */
+.round-button {
+	background-color: rgba(28, 29, 28, 0.596);
+	border-radius: 50%;
+	flex-shrink: 0;
 }
 
-form span {
-	margin-left: 20px;
+/* Under the pointer the circle turns lighter. Without this, Astryx's faint hover wash
+   lands exactly on the card's own colour and the circle seems to vanish. */
+@media (hover: hover) {
+	.round-button:hover:not([aria-disabled="true"]) {
+		background-color: rgba(255, 255, 255, 0.1);
+	}
 }
 
-form span label {
-	font-size: 14px;
-	text-transform: lowercase;
+/* A track's button takes the colour of its state: ready, working, saved.
+   The icon inside, and the spinner that replaces it while working, inherit it. */
+.download-ready {
+	color: var(--color-icon-accent);
 }
 
+.download-busy {
+	color: var(--color-icon-yellow);
+}
 
+.download-done {
+	color: var(--color-icon-purple);
+}
 
-a {
-	color: #797a7e;
-	font-weight: bold;
-	text-decoration: none;
-	margin-top: 30px;
-	display: flex;
-	justify-content: center;
-	cursor: pointer;
+/* the app's own icons are plain shapes, so they take the colour Astryx gives them as their fill */
+.glyph {
+	fill: currentColor;
 }
 
 
@@ -131,21 +126,28 @@ a {
 	background-color: #39393a4d;
 	height: 200px;
 	border-radius: 10px;
+	padding: 15px 20px;
 	margin-top: 20px;
+	margin-bottom: 15px;
+	box-shadow: rgba(0, 0, 0, 0.35) 0px 5px 15px;
 	overflow-y : scroll;
 	position: relative;
 	z-index: 1;
 	transition: all 200ms ease-in;
+	-ms-overflow-style: none;  /* IE and Edge */
+	scrollbar-width: none;  /* Firefox */
+}
+
+#playbox::-webkit-scrollbar {
+	display: none;
 }
 
 #nullmusic{
-	height: 100%;	
+	height: 100%;
 	width: 100%;
 	display: flex;
 	justify-content: center;
 	align-items: center;
-	color: #2c2d31;
-	overflow-y: scroll;
 }
 
 
@@ -162,79 +164,49 @@ a {
 	justify-content: center;
 	align-items: center;
 	border: 3px solid #09411c;
-	padding: 5px 10px 5px 5px;
+	padding: 5px 15px 5px 5px;
 	border-radius: 50px;
-	
+	max-width: 100%;
+}
+
+#nameboxname{
+	min-width: 0;
+}
+
+#nameboxcount{
+	margin-left: 8px;
 }
 
 #nameboximage{
 	height:40px;
 	width: 40px;
+	flex-shrink: 0;
 	background-color: black;
-	margin: auto 5px auto 0px;
+	margin: auto 8px auto 0px;
 	border-radius: 50%;
 	background-size: cover;
+	background-position: center;
 }
 
-#musicbox{
-	width: 100%;
-	height: 50px;
+/* one track: a black pill with the picture, the title over the artist, the length and the download button */
+#playbox .astryx-list{
+	gap: 5px;
+}
+
+.track{
 	background-color: black;
 	border-radius: 60px;
-	margin-bottom: 5px;
-	display: flex;
-	padding: 5px;
-	justify-content:space-between;
-	align-items: center;
+	padding: 3px 5px;
 }
 
-#musicimage{
+.track-art{
 	height:40px;
 	width: 40px;
+	flex-shrink: 0;
 	background-color: rgb(36, 35, 35);
-	margin: auto 5px auto 0px;
 	border-radius: 50%;
 	background-size: cover;
-}
-
-#musicdownloadbox{
-	height:40px;
-	width: 40px;
-	background-color: rgba(28, 29, 28, 0.596);
-	margin: auto 0px auto 5px;
-	border-radius: 50%;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	cursor: pointer;
-}
-
-#downloadit{
-	transition: all 400ms ease-in;
-}
-
-#musictextbox{
-	width: 60%;
-	color: #797a7e;
-	align-items: center;
-	justify-content: flex-start;
-}
-
-#musictextboxname{
-	color: rgba(255, 255, 255, 0.774);
-	text-align: left;
-	overflow-x: hidden;
-	/* text-overflow: clip; */
-	height:50%;
-	flex-wrap: nowrap;
-	white-space: nowrap;
-}
-#musictextboxartist{
-	text-align: left;
-}
-#musictime{
-	color: #797a7e;
-	font-size: 12px;
+	background-position: center;
 }
 
 #filterit{
@@ -254,16 +226,44 @@ a {
 	z-index: 3;
 }
 
-@keyframes spin {
-	from {
-		transform: rotate(0deg);
+/* Phones and tablets (a touch screen, or a window no wider than a tablet): no backdrop.
+   The page takes the card's own colour, so the whole screen is the dark card. */
+@media (max-width: 1024px), (pointer: coarse) {
+	html {
+		background: #2c2d31;
 	}
-	to {
-		transform: rotate(360deg);
+
+	section {
+		box-shadow: none;
+		border-radius: 0;
+	}
+
+	/* Magnified to fill the screen. home.js works out how much fits; 1 means normal size. */
+	.Home {
+		zoom: var(--card-fit, 1);
 	}
 }
-.spinIt {
-	display: inline-block;
-	animation: spin 1s cubic-bezier(0.25, 0.46, 0.45, 0.94) infinite;
-  }
-  
+
+/* phones: the card's insides give some room back */
+@media (max-width: 480px) {
+	body {
+		padding: 0;
+	}
+
+	#logo {
+		margin: 30px 5px;
+		gap: 10px;
+	}
+
+	#logo h1 {
+		font-size: 26px;
+	}
+
+	nav {
+		margin: 20px 5px;
+	}
+
+	#linkform {
+		padding-inline: 20px;
+	}
+}

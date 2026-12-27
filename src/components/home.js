@@ -1,156 +1,157 @@
-import { Buffer } from "buffer";
 import './home.css';
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
+import { Theme } from '@astryxdesign/core/theme';
+import { Button } from '@astryxdesign/core/Button';
+import { Heading } from '@astryxdesign/core/Heading';
+import { HStack } from '@astryxdesign/core/HStack';
+import { Icon } from '@astryxdesign/core/Icon';
+import { IconButton } from '@astryxdesign/core/IconButton';
+import { List, ListItem } from '@astryxdesign/core/List';
+import { Text, useTruncation } from '@astryxdesign/core/Text';
+import { TextInput } from '@astryxdesign/core/TextInput';
+import { Tooltip } from '@astryxdesign/core/Tooltip';
+import { soundscraperTheme } from '../theme';
 import Spinner from "./spinner";
 
 import { ReactComponent as Downloadit } from './assests/downloadit.svg';
-import { ReactComponent as BeignDownloding } from './assests/progress.svg';
 import { ReactComponent as Downloaded } from './assests/downloadDone.svg';
 import { ReactComponent as Expand } from './assests/expand.svg';
 import { ReactComponent as Hiden } from './assests/hide.svg';
-// import { dlAudio } from "youtube-exec/src/types/audio";
-import keys from ".//keys.json";
-const API_BASE = "http://localhost:3001";
+
+const API_BASE = process.env.REACT_APP_API_BASE || "http://localhost:3001";
+
+function millisToMinutesAndSeconds(millis) {
+    // round once, on whole seconds, so 3:59.6 reads 4:00 and never 3:60
+    var total = Math.round(millis / 1000);
+    var minutes = Math.floor(total / 60);
+    var seconds = total % 60;
+    return minutes + ":" + (seconds < 10 ? '0' : '') + seconds;
+}
+
+// How far the card can be magnified and still fit the window with a margin around it.
+// home.css applies it only where the card stands alone on a dark screen (phones and tablets),
+// so a tablet shows a big card instead of a small one in a lot of empty space.
+const CARD_WIDTH = 450;   // as in home.css
+const CARD_HEIGHT = 616;  // its tallest state (the list-only view, 611px) plus a little slack
+const CARD_MARGIN = 20;
+const CARD_FIT_MAX = 2;
+
+function cardFit() {
+    const { clientWidth, clientHeight } = document.documentElement;
+    const fit = Math.min(
+        (clientWidth - 2 * CARD_MARGIN) / CARD_WIDTH,
+        (clientHeight - 2 * CARD_MARGIN) / CARD_HEIGHT
+    );
+    // never shrinks: a screen smaller than the card (a phone) keeps the normal size
+    return Math.max(1, Math.min(fit, CARD_FIT_MAX));
+}
+
+// One line of text. When it does not fit it ends in "…" and shows all of itself on hover.
+// (Text can do this alone, but under React's StrictMode its own tooltip misses the first hover.)
+function CutText({ children, ...textProps }) {
+    const { ref, isTruncated, fullText } = useTruncation({ maxLines: 1 });
+    return (
+        <Tooltip content={fullText} isEnabled={isTruncated}>
+            <Text ref={ref} maxLines={1} hasTruncateTooltip={false} {...textProps}>{children}</Text>
+        </Tooltip>
+    );
+}
 
 function Home() {
     const [isLoading, setIsLoading] = useState(false);
-    const [fliped, setflipped] = useState(false);
-    const [name, setname] = useState("No Playlist");
+    const [link, setLink] = useState("");
     const [data, setdata] = useState();
     const [isworking, setisworking] = useState(false);
     const [downloadingSongs, setDownloadingSongs] = useState([]);
     const [downloadedSongs, setDownloadedSongs] = useState([]);
     const [hide, setHide] = useState(false);
+    const playbox = useRef(null);
+    const [fit, setFit] = useState(1);
 
-    // const [link, setLink] = useState();
+    // keeps the magnification right as the window is resized or the tablet is turned
+    useLayoutEffect(() => {
+        const update = () => setFit(cardFit());
+        update();
+        window.addEventListener("resize", update);
+        return () => window.removeEventListener("resize", update);
+    }, []);
 
-    let accessToken = '';
-    const client_id = keys.SPOT_CLIENT_ID;
-    var client_secret = keys.SPOT_SECRET_ID;
-
-
-    function callit(){
-        setIsLoading(true);
-            let link = "";
-            let templink = document.getElementById("link").value;
-            if(templink === ""){
-                alert("Please Enter a Link")
-                setIsLoading(false);
-                return;
-
-            }
-            for(let i=templink.length-1; i>=0; i--){
-                if(templink[i] !== '/'){
-                    link += templink[i];
-                }else{
-                    break;
-                }
-            }
-            link = link.split("").reduce((acc, char) => char + acc, "");
-            // console.log(link);
-            // fetchProfile(accessToken,link);
-
-            if(accessToken === ''){
-                console.log("token fetching");
-
-                (async () => {
-                    const rawResponse = await fetch('https://accounts.spotify.com/api/token', {
-                        method: 'POST', headers: {
-                            'Authorization': 'Basic ' + (new Buffer.from(client_id + ':' + client_secret).toString('base64')) ,
-                            'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'
-                        },
-                            json : true,
-                            body: "grant_type=client_credentials&client_id=51b5fbb27b834a9ea885257f52c7864e&client_secret=381e9f785fab4e51902014f448caf1bc"
-                    });
-                    const content = await rawResponse.json();
-                  
-                    accessToken = content.access_token;
-                    // console.log(content.access_token);
-                    fetchProfile(accessToken,link);
-
-                })();
-                
-            }else{
-                console.log("Fething playlists")
-                fetchProfile(accessToken,link);
-            }
-            // https://www.googleapis.com/youtube/v3/search?part=snippet&maxResults=1&order=relevance&q='.urlencode($yt_search).'&key=AIzaSyA-6Om9C4ynVH8PhB_H7y8Pz5nbZYX80f4
-            // https://www.googleapis.com/youtube/v3/search?part=snippet&maxResults=1&order=relevance&q='apple'&key=AIzaSyA-6Om9C4ynVH8PhB_H7y8Pz5nbZYX80f4
-            // AIzaSyA-6Om9C4ynVH8PhB_H7y8Pz5nbZYX80f4
-            //   http GET https://api.spotify.com/v1/playlists/3cEYpjA9oz9GiPac4AsH4n \ 
-            //   Authorization:'Bearer 1POdFZRZbvb...qqillRxMr2z'     
-            // https://open.spotify.com/playlist/6IRs4uMfjBzzI4ADvFagX8?si=5cab429ec262496a
-    }       
-
-    async function fetchProfile(token,link) {
-        // console.log(token);
-        // console.log("https://api.spotify.com/v1/playlists/"+link);
-
-        const result = await fetch("https://api.spotify.com/v1/playlists/"+link, {
-            method: "GET", headers: { Authorization: `Bearer ${token}` }
-        });
-    
-        const playlist = await result.json();
-        setname(playlist.name);
-        setdata(playlist);
-        // console.log(data);
-
-         
-
-        // setcard( playlist.tracks.items.map(item => {
-        //     // console.log(item.track.name)
-        //     return (<p>{item.track.name}</p>);
-        // }));
-        // document.getElementById("nameboximage").style.backgroundImage = "url(" + playlist.images[1].url + ")";
-        setflipped(true);
-        setIsLoading(false);
-
-        // document.getElementById("playbox").append(cards);
-    }
-
-    function millisToMinutesAndSeconds(millis) {
-        var minutes = Math.floor(millis / 60000);
-        var seconds = ((millis % 60000) / 1000).toFixed(0);
-        return minutes + ":" + (seconds < 10 ? '0' : '') + seconds;
-    }
-  
-    function downloadQueue(songname , artist, id){
-        let fetchurl =  "https://www.googleapis.com/youtube/v3/search?part=snippet&maxResults=1&order=relevance&q='"+ songname+ " by "+ artist +"&key="+keys.YOU_TOKEN;
-        console.log(fetchurl);
-        
-        // setLink(fetchurl);
-        // if(isworking){
-        //     alert("Music is getting downloaded");
-        // }else{
-        //     // setisworking(true);
-        //     console.log("calling rfunction");
-        //     getVedioLink(fetchurl);
-        // }
-
-        if (downloadingSongs.includes(id)) {
-            alert("Music is already being downloaded");
-        } else {
-            setDownloadingSongs((prevSongs) => [...prevSongs, id]);
-            console.log("calling function");
-            getVedioLink(fetchurl, id);
-            console.log(downloadingSongs);
+    // The backend reads the playlist, from Spotify or from YouTube Music, and
+    // answers in one shape:
+    //   { name, image, truncated, tracks: [{ id, name, artist, durationMs, image, videoUrl }] }
+    async function callit(){
+        if(isLoading){
+            return;
         }
-            
+        const wanted = link.trim();
+        if(wanted === ""){
+            alert("Please Enter a Link")
+            return;
+        }
 
+        setIsLoading(true);
+        try {
+            const result = await fetch(API_BASE + "/playlist?url=" + encodeURIComponent(wanted));
+            const playlist = await result.json().catch(() => ({}));
+            if(!result.ok || !Array.isArray(playlist.tracks)){
+                throw new Error(playlist.error || "Could not load that playlist (the backend answered " + result.status + ")");
+            }
+            setdata(playlist);
+            // a new list starts at its first song, wherever the old one was scrolled to
+            if(playbox.current){
+                playbox.current.scrollTop = 0;
+            }
+        } catch (err) {
+            // fetch itself throws a TypeError when the backend cannot be reached
+            alert(err instanceof TypeError ? "Could not reach the backend at " + API_BASE : err.message);
+        }
+        setIsLoading(false);
     }
 
-    async function getVedioLink(fetchurl, id){
-        const vedioData = await fetch(fetchurl,{
-            method: "GET"
-        });
-        const dat = await vedioData.json();
-        loadingMusic("https://www.youtube.com/watch?v="+dat.items[0].id.videoId, dat.items[0].snippet.title, id)
+    async function downloadQueue(track){
+        if (downloadingSongs.includes(track.id)) {
+            alert("Music is already being downloaded");
+            return;
+        }
+        setDownloadingSongs((prevSongs) => [...prevSongs, track.id]);
+
+        let saved = false;
+        try {
+            let video;
+            if (track.videoUrl) {
+                // A YouTube track already has its link. Keep the artist in the file name when the title lacks it.
+                const hasArtist = track.name.toLowerCase().includes(track.artist.toLowerCase());
+                video = { url: track.videoUrl, name: hasArtist ? track.name : track.artist + " - " + track.name };
+            } else {
+                video = await getVedioLink(track);
+            }
+            saved = await loadingMusic(video.url, video.name);
+        } catch (err) {
+            console.error(err);
+        }
+
+        setDownloadingSongs((prevSongs) => prevSongs.filter((songId) => songId !== track.id));
+        if (saved) {
+            setDownloadedSongs((prevSongs) => [...prevSongs, track.id]);
+        } else {
+            alert("Could not download " + track.name);
+        }
     }
 
+    // Finds a Spotify track on YouTube. The backend runs the search, so the API key stays out of the browser.
+    async function getVedioLink(track){
+        const query = track.name + " by " + track.artist;
+        const result = await fetch(API_BASE + "/search?q=" + encodeURIComponent(query));
+        const video = await result.json().catch(() => ({}));
+        if (!result.ok || !video.url) {
+            throw new Error(video.error || "Nothing on YouTube for " + query);
+        }
+        return video;
+    }
 
-
-    const loadingMusic = async (fetchurl, nameOfSong, id) => {
-        let data = await fetch(API_BASE + "/downloadit", {
+    // Asks the backend to save the song. True only when the backend says it was saved.
+    const loadingMusic = async (fetchurl, nameOfSong) => {
+        const response = await fetch(API_BASE + "/downloadit", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -160,113 +161,127 @@ function Home() {
             name: nameOfSong
           }),
         });
-        
-
-        console.log(data.body);
-        setDownloadingSongs((prevSongs) => prevSongs.filter((songId) => songId !== id));
-        setDownloadedSongs((prevSongs) => [...prevSongs, id])
-        // setisworking(false);
-
-
+        return response.ok;
       };
-
-
-
 
     function coptyit(){
         navigator.clipboard.writeText("https://open.spotify.com/playlist/6IRs4uMfjBzzI4ADvFagX8?si=5cab429ec262496a");
     }
 
-    function swapHide(){
-        if(hide){
-            setHide(false);
-            document.getElementById("playbox").style.height = "200px";
-
-        }else{
-            setHide(true);
-            document.getElementById("playbox").style.height = "400px";
-        }
-    }
+    const toggleLabel = hide ? "Show the link box" : "Show more of the list";
 
   return (
-    <div className="LoginHome">
-        {isLoading ? <Spinner /> : 
-            <div></div>
-        }
+    <Theme theme={soundscraperTheme} mode="dark">
+    <div className="Home" style={{ "--card-fit": fit }}>
+        {isLoading ? <Spinner /> : null}
         <section>
             {/* <button onClick={()=>{coptyit()}}>copy</button> */}
                 <div id="logo">
                     <img src="https://www.freepnglogos.com/uploads/spotify-logo-png/spotify-icon-marilyn-scott-0.png" alt="Spotify-Logo" width="50" />
-                    <h1>Select a Playlist</h1>
-                    <div
-                        id="musicdownloadbox"
-                        onClick={() => {
-                            swapHide();
-                        }}
-                        >
-                        {hide ? <Expand fill="#343541" style={{ height: 30, width: 30 }} id="downloadit" />
-                        : 
-                            <Hiden fill="#343541" style={{ height: 30, width: 30 }} id="downloadit" />
+                    <Heading level={1} textWrap="nowrap">Select a Playlist</Heading>
+                    <IconButton
+                        label={toggleLabel}
+                        tooltip={toggleLabel}
+                        icon={<Icon icon={hide ? Expand : Hiden} color="secondary" size="lg" className="glyph" />}
+                        size="md"
+                        className="round-button"
+                        onClick={() => setHide(!hide)}
+                    />
+                </div>
+                {hide ? null :
+                    <>
+                    <nav>
+                        <label htmlFor="link">Paste a public Spotify or YouTube Music playlist link</label>
+                    </nav>
+
+                    {/* onSubmit, so that Enter in the box loads the playlist instead of reloading the page */}
+                    <form id="linkform" onSubmit={(event) => { event.preventDefault(); callit(); }}>
+                        {/* the white box is the one light area on the dark card */}
+                        <Theme theme={soundscraperTheme} mode="light">
+                            <TextInput
+                                id="link"
+                                label="Playlist link"
+                                isLabelHidden
+                                placeholder="Playlist link"
+                                value={link}
+                                onChange={setLink}
+                                isDisabled={isLoading}
+                                size="lg"
+                                width="100%"
+                                autoComplete="off"
+                                autoCapitalize="off"
+                                hasAutoCorrect={false}
+                                hasSpellCheck={false}
+                                inputMode="url"
+                                enterKeyHint="go"
+                            />
+                        </Theme>
+                        <Button
+                            label="Get Playlist"
+                            type="submit"
+                            variant="primary"
+                            size="lg"
+                            width="100%"
+                            isDisabled={isLoading}
+                        />
+                    </form>
+                    </>
+                }
+                {data ?
+                <div id="namebox">
+                    <div id="nameboxborder">
+                        <div id="nameboximage" style={data.image ? {backgroundImage:"url(" + data.image + ")"} : undefined}></div>
+                        <CutText id="nameboxname">{data.name}</CutText>
+                        <Text id="nameboxcount" type="supporting" textWrap="nowrap">
+                            {data.truncated ? "first 100 tracks" : data.tracks.length + (data.tracks.length === 1 ? " track" : " tracks")}
+                        </Text>
+                    </div>
+                </div>
+                 : null}
+
+                <div id="playboxwrapper">
+                    <div id="filterit"></div>
+                    <div id="playbox" ref={playbox} style={{ height: hide ? 400 : 200 }}>
+                        {data ?
+                            <List density="compact">
+                                {data.tracks.map(track => {
+                                    // Spotify gives no picture per track, so those rows show the playlist cover
+                                    const picture = track.image || data.image;
+                                    const isDownloading = downloadingSongs.includes(track.id);
+                                    const isDownloaded = downloadedSongs.includes(track.id);
+                                    return <ListItem
+                                        key={track.id}
+                                        className="track"
+                                        startContent={<div className="track-art" style={picture ? {backgroundImage:"url(" + picture + ")"} : undefined}></div>}
+                                        label={<CutText>{track.name}</CutText>}
+                                        description={<CutText type="supporting">{track.artist}</CutText>}
+                                        endContent={
+                                            <HStack gap={2} vAlign="center">
+                                            <Text type="supporting" size="xsm" hasTabularNumbers>{millisToMinutesAndSeconds(track.durationMs)}</Text>
+                                            <IconButton
+                                                label={"Download " + track.name}
+                                                tooltip={isDownloading ? "Downloading…" : isDownloaded ? "Downloaded" : "Download"}
+                                                icon={<Icon icon={isDownloaded ? Downloaded : Downloadit} size="lg" className="glyph" />}
+                                                size="md"
+                                                className={"round-button " + (isDownloading ? "download-busy" : isDownloaded ? "download-done" : "download-ready")}
+                                                isLoading={isDownloading}
+                                                onClick={() => downloadQueue(track)}
+                                            />
+                                            </HStack>
+                                        }
+                                    />;
+                                })}
+                            </List>
+                        :
+                            <div id="nullmusic">
+                                <Text color="secondary">Enter playlist link to see music</Text>
+                            </div>
                         }
                     </div>
                 </div>
-                {hide ? 
-                    <></>
-                :
-                    <>   <nav>
-                    <label>Paste the link of your public playlist</label>
-                </nav>
-
-                <form  id="SignInFormData">
-                    <input type="text" id="link" placeholder="Play list link" disabled={isLoading}/>
-                    <button type="button" onClick={()=>{callit()}} disabled={isLoading}>Get Playlist</button>
-                </form>
-                {fliped ?
-                <div id="namebox">
-                    <div id="nameboxborder">
-
-                    <div id="nameboximage" style={{backgroundImage:"url(" + data.images[0].url + ")"}}></div>
-                    <p id="nameboxname">{name}</p> 
-                    </div>
-                </div>
-                 : <p></p>}</>
-                }
-                    
-
-                <div id="playboxwrapper">
-                <div id="filterit"></div>
-                <div id="playbox" >
-                    {fliped ? <></> : <p id="nullmusic" hidden={false}>Enter playlist link to see music</p>}
-                    {data ? data.tracks.items?.map(item => {
-                        return <div key={item.track.id}> 
-                            <div id="musicbox">
-                                <div id="musicimage" style={{backgroundImage:"url(" + item.track.album.images[2].url + ")"}}></div>
-                                <div id="musictextbox">
-                                    <p id="musictextboxname">{item.track.name}</p>
-                                    <p id="musictextboxartist">{item.track.album.artists[0].name}</p>
-                                </div>
-                                <p id="musictime">{millisToMinutesAndSeconds(item.track.duration_ms)}</p>
-                                <div
-                                    id="musicdownloadbox"
-                                    onClick={() => {
-                                        downloadQueue(item.track.name, item.track.album.artists[0].name, item.track.id);
-                                    }}
-                                    style={{ cursor: downloadingSongs.includes(item.track.id) ? "not-allowed" : "pointer" }}
-                                    >
-                                    {downloadedSongs.includes(item.track.id) ? <Downloaded fill="#7e78ff" style={{ height: 30, width: 30 }} id="downloadit" />
-                                    : 
-                                        <>{downloadingSongs.includes(item.track.id) ? <BeignDownloding fill="#fad430" style={{ height: 30, width: 30 }} id="downloadit" className="spinIt" /> : <Downloadit fill="#1ed760" style={{ height: 30, width: 30 }} id="downloadit" />}</>
-                                    }
-                                </div>
-                            </div>
-                            </div>;
-                    }) : <></> }
-                </div>
-                </div>
-          
-
             </section>
     </div>
+    </Theme>
   );
 }
 
